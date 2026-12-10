@@ -300,7 +300,12 @@
       toml.enable = true;
       xml.enable = true;
       env.enable = true;
-      docker.enable = true;
+
+      docker = {
+        enable = true;
+        # hadolint's Haskell deps (spdx, language-docker) fail Cabal bounds under GHC 9.12
+        extraDiagnostics.enable = false;
+      };
       java.enable = true;
 
       bash.enable = true;
