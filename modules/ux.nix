@@ -1,4 +1,7 @@
-_: {
+{lib, ...}: let
+  # The Obsidian vault. obsidian.nvim only loads for notes inside it.
+  vault = "~/garden";
+in {
   vim = {
     keymaps = [
       {
@@ -227,17 +230,30 @@ _: {
       motion.flash-nvim.enable = true;
     };
 
-    notes.obsidian = {
-      enable = true;
-      setupOpts = {
-        workspaces = [
-          {
-            name = "garden";
-            path = "~/garden";
-          }
-        ];
-      };
-    };
+    # notes.obsidian = {
+    #   enable = true;
+    #   setupOpts = {
+    #     workspaces = [
+    #       {
+    #         name = "garden";
+    #         path = vault;
+    #       }
+    #     ];
+    #   };
+    # };
+    # # nvf lazy-loads obsidian.nvim on *any* markdown buffer (ft = markdown),
+    # # which nags when the file isn't in a vault. Drop that trigger and load it
+    # # ourselves only for files under the vault; `:Obsidian` still works anywhere.
+    # # (Not lz.n's `event.pattern`: nvim_create_autocmd doesn't expand `~`,
+    # # so the path has to go through vim.fn.expand at runtime.)
+    # lazy.plugins.obsidian-nvim.ft = lib.mkForce null;
+    # luaConfigRC.obsidian-vault-only = ''
+    #   vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
+    #     pattern = vim.fn.expand("${vault}") .. "/*.md",
+    #     once = true,
+    #     callback = function() require("lz.n").trigger_load("obsidian-nvim") end,
+    #   })
+    # '';
     mini.bufremove.enable = true;
   };
 }
