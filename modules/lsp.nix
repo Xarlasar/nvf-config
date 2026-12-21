@@ -89,22 +89,20 @@
       }
     ];
 
+    # markdownlint-cli2 (languages.markdown's extraDiagnostics, via nvim-lint)
+    # warns on MD013/line-length past 80 cols. We don't hard-wrap prose, so
+    # turn that rule off with a global config. The file name must end in
+    # `.markdownlint.json` for --config to accept it. nvim-lint's default
+    # args are just { "-" } (lint stdin), so keep that last.
+    diagnostics.nvim-lint.linters.markdownlint-cli2.args = [
+      "--config"
+      "${pkgs.writeText "nvf.markdownlint.json" (builtins.toJSON {MD013 = false;})}"
+      "-"
+    ];
+
     formatter.conform-nvim = {
       enable = true;
       setupOpts = {
-        # languages.markdown.format.type = ["prettier"] maps to conform's
-        # `prettier` formatter (not `prettierd`), so args go here. Hard-wrap
-        # prose at 80 cols to match the markdown colorcolumn in ui.nix.
-        # (The preset already owns prepend_args, hence append_args.)
-        formatters.prettier = {
-          append_args = [
-            "--prose-wrap"
-            "always"
-            "--print-width"
-            "80"
-          ];
-        };
-
         # nvf's default format_on_save/format_after_save are buggy: they skip
         # formatting when `vim.b.nvf_format_save` is *true* and format when it's
         # false, so <leader>ltf (which sets b = not g) appears to do nothing on
@@ -325,6 +323,8 @@
 
       markdown = {
         enable = true;
+        # prettier's default proseWrap is "preserve": it leaves line breaks
+        # in prose alone, so long lines stay long.
         format = {
           enable = true;
           type = ["prettier"];
