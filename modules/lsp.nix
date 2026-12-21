@@ -67,15 +67,58 @@
       context.enable = true;
     };
 
+    # Global format-on-save toggle. nvf's <leader>ltf only flips the current
+    # buffer's flag and only exists once an LSP attaches; this one works in
+    # any buffer. It flips the global and clears per-buffer overrides so the
+    # new state really applies everywhere.
+    keymaps = [
+      {
+        mode = "n";
+        key = "<leader>ltF";
+        lua = true;
+        action = ''
+          function()
+            vim.g.nvf_format_save = not vim.g.nvf_format_save
+            for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+              vim.b[buf].nvf_format_save = nil
+            end
+            vim.notify("Format on save (global): " .. (vim.g.nvf_format_save and "on" or "off"))
+          end
+        '';
+        desc = "Toggle format on save (global)";
+      }
+    ];
+
     formatter.conform-nvim = {
       enable = true;
       setupOpts = {
-        formatters.prettierd = {
-          prepend_args = [
+        # languages.markdown.format.type = ["prettier"] maps to conform's
+        # `prettier` formatter (not `prettierd`), so args go here. Hard-wrap
+        # prose at 80 cols to match the markdown colorcolumn in ui.nix.
+        # (The preset already owns prepend_args, hence append_args.)
+        formatters.prettier = {
+          append_args = [
             "--prose-wrap"
-            "never"
+            "always"
+            "--print-width"
+            "80"
           ];
         };
+
+        # nvf's default format_on_save/format_after_save are buggy: they skip
+        # formatting when `vim.b.nvf_format_save` is *true* and format when it's
+        # false, so <leader>ltf (which sets b = not g) appears to do nothing on
+        # the first press. Both also run, formatting twice. Replace with one
+        # hook: the buffer flag wins if set, else fall back to the global.
+        format_on_save = lib.generators.mkLuaInline ''
+          function(bufnr)
+            local enabled = vim.b[bufnr].nvf_format_save
+            if enabled == nil then enabled = vim.g.nvf_format_save end
+            if not enabled then return end
+            return { lsp_format = "fallback", timeout_ms = 500 }
+          end
+        '';
+        format_after_save = null;
         # nvim detects .html files containing Django tags as `htmldjango`,
         # which languages.html doesn't cover (and prettier/superhtml can't
         # parse template syntax). nvf has no Django language module, so map
